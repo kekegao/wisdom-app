@@ -171,7 +171,7 @@ private fun SummaryCard(
             fontWeight = FontWeight.Bold,
         )
         Text(
-            text = "资金变动实时同步自宝运账户",
+            text = "资金变动实时同步自宝可运账户",
             color = Color(0xD9FFFFFF),
             fontSize = 11.sp,
         )

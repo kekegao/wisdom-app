@@ -33,7 +33,8 @@ object NetworkModule {
                 if (BuildConfig.DEBUG) {
                     addInterceptor(
                         HttpLoggingInterceptor().apply {
-                            level = HttpLoggingInterceptor.Level.BODY
+                            // 不打请求/响应体，避免手机号、银行卡等个人信息写入日志
+                            level = HttpLoggingInterceptor.Level.BASIC
                         },
                     )
                 }

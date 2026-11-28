@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -30,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +44,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.monkey.wisdom.core.constants.UserType
 import com.monkey.wisdom.data.model.UserInfo
 import com.monkey.wisdom.ui.components.AppTextField
+import com.monkey.wisdom.ui.privacy.PRIVACY_POLICY_URL
+import com.monkey.wisdom.ui.privacy.USER_AGREEMENT_URL
+import com.monkey.wisdom.ui.privacy.openAgreementUrl
 import com.monkey.wisdom.ui.components.ErrorDialog
 import com.monkey.wisdom.ui.components.FormErrorText
 import com.monkey.wisdom.ui.components.MessageDialog
@@ -154,6 +160,7 @@ fun LoginScreen(
                                 onPlateNoChange = viewModel::onRegisterPlateNoChange,
                                 onPasswordChange = viewModel::onRegisterPasswordChange,
                                 onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
+                                onAgreedChange = viewModel::onRegisterAgreedChange,
                             )
                         }
 
@@ -214,7 +221,7 @@ private fun LoginFormSection(
     )
 }
 
-/** 注册表单：用户类型 + （货主）公司名称 + 姓名 + 手机号 + （司机）车牌号 + 密码 + 确认密码 */
+/** 注册表单：用户类型 + （货主）公司名称 + 姓名 + 手机号 + （司机）车牌号 + 密码 + 确认密码 + 协议勾选 */
 @Composable
 private fun RegisterFormSection(
     state: LoginUiState,
@@ -225,6 +232,7 @@ private fun RegisterFormSection(
     onPlateNoChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onConfirmPasswordChange: (String) -> Unit,
+    onAgreedChange: (Boolean) -> Unit,
 ) {
     Text(text = "用户类型", color = TextPrimary, fontSize = 14.sp)
     Spacer(modifier = Modifier.height(8.dp))
@@ -295,6 +303,47 @@ private fun RegisterFormSection(
         imeAction = ImeAction.Done,
         enabled = !state.loading,
     )
+    Spacer(modifier = Modifier.height(8.dp))
+    AgreementRow(
+        checked = state.registerAgreed,
+        enabled = !state.loading,
+        onCheckedChange = onAgreedChange,
+    )
+}
+
+/** 协议勾选行：我已阅读并同意《用户协议》和《隐私政策》（点击协议名用浏览器打开官网页面） */
+@Composable
+private fun AgreementRow(
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(text = "我已阅读并同意", color = TextSecondary, fontSize = 12.sp)
+        Text(
+            text = "《用户协议》",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 12.sp,
+            modifier = Modifier.clickable { openAgreementUrl(context, USER_AGREEMENT_URL) },
+        )
+        Text(text = "和", color = TextSecondary, fontSize = 12.sp)
+        Text(
+            text = "《隐私政策》",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 12.sp,
+            modifier = Modifier.clickable { openAgreementUrl(context, PRIVACY_POLICY_URL) },
+        )
+    }
 }
 
 /** 底部模式切换提示 */

@@ -24,6 +24,7 @@ val TextMuted = Color(0xFF9CA3AF)
 // === 背景与边框 ===
 val BgPage = Color(0xFFF3F4F6)
 val BgCard = Color(0xFFFFFFFF)
+val BgBottomNav = Color(0xFFECEEF1)
 val BorderLight = Color(0xFFE5E7EB)
 val PageGradientStart = Color(0xFFEFF6FF)
 val PageGradientEnd = Color(0xFFF3F4F6)

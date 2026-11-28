@@ -56,6 +56,8 @@ class LoginViewModel(
 
     fun onConfirmPasswordChange(value: String) = updateForm { it.copy(registerConfirmPassword = value) }
 
+    fun onRegisterAgreedChange(value: Boolean) = updateForm { it.copy(registerAgreed = value) }
+
     /** 切换登录 / 注册模式，并清空历史提示与专属字段（避免残留） */
     fun switchMode(mode: AuthMode) = _uiState.update {
         it.copy(
@@ -100,6 +102,12 @@ class LoginViewModel(
     fun submitRegister() {
         val state = _uiState.value
         if (state.loading) return
+
+        // 合规要求：必须先同意用户协议与隐私政策才能注册
+        if (!state.registerAgreed) {
+            _uiState.update { it.copy(errorMessage = "请阅读并勾选同意《用户协议》和《隐私政策》") }
+            return
+        }
 
         Validators.validateRegister(
             userType = state.registerUserType,

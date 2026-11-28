@@ -45,7 +45,7 @@ import com.monkey.wisdom.ui.theme.TextPrimary
 import com.monkey.wisdom.ui.theme.TextSecondary
 
 /**
- * 充值页（宝运账户）。
+ * 充值页（宝可运账户）。
  *
  * 对应 Web 端 `/recharge`：金额输入 + 快捷档位 + 支付方式选择，
  * 提交调用账户充值接口，成功后以服务端账户快照回写本地。
@@ -132,7 +132,7 @@ fun RechargeScreen(
 
                 // ==== 说明 ====
                 Text(
-                    text = "所选支付渠道当前仅作展示。点击「立即充值」将发起宝运账户充值，成功后金额实时到账可用余额，并同步账户页展示。",
+                    text = "所选支付渠道当前仅作展示。点击「立即充值」将发起宝可运账户充值，成功后金额实时到账可用余额，并同步账户页展示。",
                     modifier = Modifier.padding(horizontal = 4.dp),
                     color = TextMuted,
                     fontSize = 12.sp,
@@ -164,7 +164,7 @@ fun RechargeScreen(
         AccountSuccessDialog(
             title = "充值成功",
             amount = amount,
-            tip = "已到账宝运账户可用余额",
+            tip = "已到账宝可运账户可用余额",
             onDone = onDone,
         )
     }

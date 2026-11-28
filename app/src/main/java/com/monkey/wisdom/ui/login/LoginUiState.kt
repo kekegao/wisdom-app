@@ -42,6 +42,8 @@ data class LoginUiState(
     val registerPlateNo: String = "",
     val registerPassword: String = "",
     val registerConfirmPassword: String = "",
+    /** 是否已勾选同意《用户协议》与《隐私政策》 */
+    val registerAgreed: Boolean = false,
 ) {
 
     val title: String

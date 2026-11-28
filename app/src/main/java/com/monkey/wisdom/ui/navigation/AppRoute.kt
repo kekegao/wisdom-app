@@ -8,6 +8,7 @@ object AppRoute {
     // ==== 认证 ====
     const val SHIPPER_HOME = "shipperHome"
     const val CARRIER_HOME = "carrierHome"
+    const val PROFILE = "profile"
 
     // ==== 运单 ====
     const val PUBLISH_ORDER = "publishOrder"
@@ -24,4 +25,6 @@ object AppRoute {
 
     // ==== 其他 ====
     const val APP_UPDATE = "appUpdate"
+    const val SETTINGS = "settings"
+    const val HELP_SUPPORT = "helpSupport"
 }

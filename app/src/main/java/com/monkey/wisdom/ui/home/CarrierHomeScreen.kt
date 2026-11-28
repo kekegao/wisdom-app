@@ -28,13 +28,13 @@ fun CarrierHomeScreen(
 
     RoleHomeScreen(
         user = user,
-        brandTitle = "宝运 · 承运方端",
+        brandTitle = "宝可运 · 承运方端",
         subtitle = "海量货源在线摘单，承接运输全程可视",
         defaultGreeting = "尊敬的承运方",
         quickCards = listOf(
             HomeQuickCard(
                 badge = "宝",
-                title = "宝运",
+                title = "宝可运",
                 desc = "充值提现 · 运费结算",
                 accent = Color(0xFF3B82F6),
                 route = AppRoute.ACCOUNT,

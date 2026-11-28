@@ -81,7 +81,7 @@ fun AppUpdateScreen(
                         fontSize = 22.sp,
                     )
                     Text(
-                        text = "宝运 · 智慧物流运单平台",
+                        text = "宝可运 · 智慧物流运单平台",
                         color = TextMuted,
                         fontSize = 12.sp,
                     )

@@ -85,7 +85,7 @@ fun AccountScreen(
         return
     }
 
-    AppScaffold(title = "宝运", onBack = onBack) { padding ->
+    AppScaffold(title = "宝可运", onBack = onBack) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

@@ -11,6 +11,18 @@
     <!-- 应用内升级：下载完成后拉起系统安装界面 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- 隐私政策/用户协议链接：Android 11+ 隐式打开系统浏览器需要声明包可见性 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MonkeyWisdomApplication"
         android:usesCleartextTraffic="true"
