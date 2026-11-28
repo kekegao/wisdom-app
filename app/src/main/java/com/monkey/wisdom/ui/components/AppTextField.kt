@@ -40,6 +40,7 @@ fun AppTextField(
     imeAction: ImeAction = ImeAction.Next,
     enabled: Boolean = true,
     maxLength: Int = DEFAULT_MAX_LENGTH,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
     val visualTransformation =
@@ -57,19 +58,21 @@ fun AppTextField(
         } else {
             { Text(text = placeholder, color = TextMuted, fontSize = 14.sp) }
         },
-        trailingIcon = if (isPassword) {
-            {
-                Text(
-                    text = if (passwordVisible) "隐藏" else "显示",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 13.sp,
-                    modifier = Modifier
-                        .clickable { passwordVisible = !passwordVisible }
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                )
+        trailingIcon = when {
+            isPassword -> {
+                {
+                    Text(
+                        text = if (passwordVisible) "隐藏" else "显示",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .clickable { passwordVisible = !passwordVisible }
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
             }
-        } else {
-            null
+            trailingContent != null -> trailingContent
+            else -> null
         },
         visualTransformation = visualTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),

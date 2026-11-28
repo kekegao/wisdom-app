@@ -12,6 +12,12 @@ enum class AuthMode {
     REGISTER,
 }
 
+/** 登录方式：账号密码 / 手机验证码 */
+enum class LoginMethod {
+    PASSWORD,
+    SMS,
+}
+
 /**
  * 登录 / 注册页 UI 状态（单一数据源，由 ViewModel 持有并单向驱动 UI）。
  */
@@ -28,8 +34,13 @@ data class LoginUiState(
     val loggedInUser: UserInfo? = null,
 
     // ==== 登录表单 ====
+    val loginMethod: LoginMethod = LoginMethod.PASSWORD,
     val loginMobile: String = "",
     val loginPassword: String = "",
+    val smsMobile: String = "",
+    val smsCode: String = "",
+    val sendingSmsCode: Boolean = false,
+    val smsCooldownSeconds: Int = 0,
 
     // ==== 注册表单 ====
     /** 用户类型：1 货主，2 司机 */
@@ -50,7 +61,11 @@ data class LoginUiState(
         get() = if (mode == AuthMode.LOGIN) "欢迎登录" else "注册账号"
 
     val subtitle: String
-        get() = if (mode == AuthMode.LOGIN) "请输入账号和密码登录系统" else "请填写以下信息完成注册"
+        get() = when {
+            mode == AuthMode.REGISTER -> "请填写以下信息完成注册"
+            loginMethod == LoginMethod.SMS -> "请输入手机号和验证码登录系统"
+            else -> "请输入账号和密码登录系统"
+        }
 
     val submitText: String
         get() = when {
@@ -58,5 +73,12 @@ data class LoginUiState(
             loading -> "注册中..."
             mode == AuthMode.LOGIN -> "登 录"
             else -> "注 册"
+        }
+
+    val sendSmsCodeText: String
+        get() = when {
+            sendingSmsCode -> "发送中"
+            smsCooldownSeconds > 0 -> "${smsCooldownSeconds}s后重发"
+            else -> "获取验证码"
         }
 }

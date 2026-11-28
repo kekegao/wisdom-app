@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -145,11 +147,28 @@ fun LoginScreen(
                         Spacer(modifier = Modifier.height(24.dp))
 
                         when (uiState.mode) {
-                            AuthMode.LOGIN -> LoginFormSection(
-                                state = uiState,
-                                onMobileChange = viewModel::onLoginMobileChange,
-                                onPasswordChange = viewModel::onLoginPasswordChange,
-                            )
+                            AuthMode.LOGIN -> {
+                                LoginMethodSwitcher(
+                                    selected = uiState.loginMethod,
+                                    enabled = !uiState.loading,
+                                    onSelect = viewModel::switchLoginMethod,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                when (uiState.loginMethod) {
+                                    LoginMethod.PASSWORD -> LoginFormSection(
+                                        state = uiState,
+                                        onMobileChange = viewModel::onLoginMobileChange,
+                                        onPasswordChange = viewModel::onLoginPasswordChange,
+                                    )
+
+                                    LoginMethod.SMS -> SmsLoginFormSection(
+                                        state = uiState,
+                                        onMobileChange = viewModel::onSmsMobileChange,
+                                        onCodeChange = viewModel::onSmsCodeChange,
+                                        onSendCode = viewModel::sendSmsCode,
+                                    )
+                                }
+                            }
 
                             AuthMode.REGISTER -> RegisterFormSection(
                                 state = uiState,
@@ -173,7 +192,11 @@ fun LoginScreen(
                             loading = uiState.loading,
                             onClick = {
                                 when (uiState.mode) {
-                                    AuthMode.LOGIN -> viewModel.submitLogin()
+                                    AuthMode.LOGIN -> when (uiState.loginMethod) {
+                                        LoginMethod.PASSWORD -> viewModel.submitLogin()
+                                        LoginMethod.SMS -> viewModel.submitSmsLogin()
+                                    }
+
                                     AuthMode.REGISTER -> viewModel.submitRegister()
                                 }
                             },
@@ -185,6 +208,9 @@ fun LoginScreen(
                             enabled = !uiState.loading,
                             onSwitch = viewModel::switchMode,
                         )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+                        AgreementLinksRow(isLoginMode = uiState.mode == AuthMode.LOGIN)
                     }
                 }
             }
@@ -218,6 +244,89 @@ private fun LoginFormSection(
         isPassword = true,
         imeAction = ImeAction.Done,
         enabled = !state.loading,
+    )
+}
+
+/** 登录方式切换：账号密码 / 手机验证码 */
+@Composable
+private fun LoginMethodSwitcher(
+    selected: LoginMethod,
+    enabled: Boolean,
+    onSelect: (LoginMethod) -> Unit,
+) {
+    val options = listOf(
+        LoginMethod.PASSWORD to "账号密码登录",
+        LoginMethod.SMS to "验证码登录",
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+            .padding(4.dp),
+    ) {
+        options.forEach { (method, label) ->
+            val isSelected = method == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable(enabled = enabled) { onSelect(method) }
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    color = if (isSelected) Color.White else TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                )
+            }
+        }
+    }
+}
+
+/** 短信验证码登录表单：手机号 + 验证码 + 获取验证码 */
+@Composable
+private fun SmsLoginFormSection(
+    state: LoginUiState,
+    onMobileChange: (String) -> Unit,
+    onCodeChange: (String) -> Unit,
+    onSendCode: () -> Unit,
+) {
+    AppTextField(
+        value = state.smsMobile,
+        onValueChange = onMobileChange,
+        label = "手机号",
+        placeholder = "请输入 11 位手机号",
+        keyboardType = KeyboardType.Phone,
+        imeAction = ImeAction.Next,
+        enabled = !state.loading && !state.sendingSmsCode,
+        maxLength = MAX_MOBILE_LENGTH,
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    AppTextField(
+        value = state.smsCode,
+        onValueChange = onCodeChange,
+        label = "验证码",
+        placeholder = "请输入 6 位验证码",
+        keyboardType = KeyboardType.Number,
+        imeAction = ImeAction.Done,
+        enabled = !state.loading,
+        maxLength = SMS_CODE_LENGTH,
+        trailingContent = {
+            val canSend = !state.loading &&
+                !state.sendingSmsCode &&
+                state.smsCooldownSeconds == 0
+            Text(
+                text = state.sendSmsCodeText,
+                color = if (canSend) MaterialTheme.colorScheme.primary else TextSecondary,
+                fontSize = 13.sp,
+                modifier = Modifier
+                    .clickable(enabled = canSend) { onSendCode() }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+        },
     )
 }
 
@@ -346,6 +455,35 @@ private fun AgreementRow(
     }
 }
 
+/** 页面底部协议入口：登录 / 注册均展示，点击打开官网协议页面 */
+@Composable
+private fun AgreementLinksRow(isLoginMode: Boolean) {
+    val context = LocalContext.current
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = if (isLoginMode) "登录即代表您已阅读并同意" else "注册即代表您已阅读并同意",
+            color = TextSecondary,
+            fontSize = 12.sp,
+        )
+        Text(
+            text = "《用户协议》",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 12.sp,
+            modifier = Modifier.clickable { openAgreementUrl(context, USER_AGREEMENT_URL) },
+        )
+        Text(text = "和", color = TextSecondary, fontSize = 12.sp)
+        Text(
+            text = "《隐私协议》",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 12.sp,
+            modifier = Modifier.clickable { openAgreementUrl(context, PRIVACY_POLICY_URL) },
+        )
+    }
+}
+
 /** 底部模式切换提示 */
 @Composable
 private fun SwitchModeTip(
@@ -380,3 +518,6 @@ private fun SwitchModeTip(
 
 /** 手机号固定 11 位 */
 private const val MAX_MOBILE_LENGTH = 11
+
+/** 短信验证码固定 6 位 */
+private const val SMS_CODE_LENGTH = 6

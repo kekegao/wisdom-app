@@ -10,7 +10,7 @@ import com.monkey.wisdom.data.model.request.RegisterRequest
 interface AuthRepository {
 
     /**
-     * 登录
+     * 账号密码登录
      *
      * @return 成功时携带会话用户信息（token 可能为空，与 Web 端一致：不阻塞登录流程）
      */
@@ -18,4 +18,10 @@ interface AuthRepository {
 
     /** 注册 */
     suspend fun register(request: RegisterRequest): AppResult<Unit>
+
+    /** 发送短信验证码 */
+    suspend fun sendSmsCode(phone: String): AppResult<Unit>
+
+    /** 短信验证码登录 */
+    suspend fun loginBySms(phone: String, code: String): AppResult<UserInfo>
 }

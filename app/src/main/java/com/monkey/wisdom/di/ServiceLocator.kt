@@ -1,6 +1,7 @@
 package com.monkey.wisdom.di
 
 import android.content.Context
+import android.provider.Settings
 import com.monkey.wisdom.core.network.NetworkModule
 import com.monkey.wisdom.core.storage.UserSession
 import com.monkey.wisdom.data.remote.api.AccountApi
@@ -19,6 +20,7 @@ import com.monkey.wisdom.data.repository.LocalAccountStore
 import com.monkey.wisdom.data.repository.LocalAccountStoreImpl
 import com.monkey.wisdom.data.repository.OrderRepository
 import com.monkey.wisdom.data.repository.OrderRepositoryImpl
+import java.util.UUID
 
 /**
  * 轻量依赖容器（Service Locator）。
@@ -35,8 +37,16 @@ object ServiceLocator {
     private val accountApi: AccountApi by lazy { NetworkModule.createApi<AccountApi>() }
     private val appVersionApi: AppVersionApi by lazy { NetworkModule.createApi<AppVersionApi>() }
 
+    /** 登录设备 ID：优先使用 ANDROID_ID，异常时回退为随机值 */
+    val deviceId: String by lazy {
+        val androidId = runCatching {
+            Settings.Secure.getString(appContext.contentResolver, Settings.Secure.ANDROID_ID)
+        }.getOrNull()
+        androidId?.takeIf { it.isNotBlank() && it != "null" } ?: UUID.randomUUID().toString()
+    }
+
     /** 认证仓库 */
-    val authRepository: AuthRepository by lazy { AuthRepositoryImpl(authApi) }
+    val authRepository: AuthRepository by lazy { AuthRepositoryImpl(authApi, deviceId) }
 
     /** 运单仓库 */
     val orderRepository: OrderRepository by lazy { OrderRepositoryImpl(orderApi) }

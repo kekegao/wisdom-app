@@ -7,6 +7,8 @@ import com.monkey.wisdom.core.network.safeApiCall
 import com.monkey.wisdom.data.model.UserInfo
 import com.monkey.wisdom.data.model.request.LoginRequest
 import com.monkey.wisdom.data.model.request.RegisterRequest
+import com.monkey.wisdom.data.model.request.SmsLoginRequest
+import com.monkey.wisdom.data.model.request.SmsSendRequest
 import com.monkey.wisdom.data.model.response.LoginResponse
 import com.monkey.wisdom.data.remote.api.AuthApi
 
@@ -15,6 +17,7 @@ import com.monkey.wisdom.data.remote.api.AuthApi
  */
 class AuthRepositoryImpl(
     private val authApi: AuthApi,
+    private val deviceId: String,
 ) : AuthRepository {
 
     override suspend fun login(mobile: String, password: String): AppResult<UserInfo> = safeApiCall {
@@ -32,6 +35,23 @@ class AuthRepositoryImpl(
         if (!result.isSuccess) {
             throw ApiBusinessException(result.errorMessage ?: "注册失败，请稍后重试")
         }
+    }
+
+    override suspend fun sendSmsCode(phone: String): AppResult<Unit> = safeApiCall {
+        val result = authApi.sendSmsCode(SmsSendRequest(phone = phone))
+        if (!result.isSuccess) {
+            throw ApiBusinessException(result.errorMessage ?: "验证码发送失败，请稍后重试")
+        }
+    }
+
+    override suspend fun loginBySms(phone: String, code: String): AppResult<UserInfo> = safeApiCall {
+        val result = authApi.smsLogin(
+            SmsLoginRequest(phone = phone, code = code, deviceId = deviceId),
+        )
+        if (!result.isSuccess) {
+            throw ApiBusinessException(result.errorMessage ?: "登录失败，请稍后重试")
+        }
+        result.data.toUserInfo(fallbackMobile = phone)
     }
 
     /** 响应体 → 会话用户信息，缺失字段用请求参数兜底 */

@@ -6,12 +6,24 @@ package com.monkey.wisdom.core.util
 object Validators {
 
     private val MOBILE_REGEX = Regex("^1\\d{10}$")
+    private val SMS_CODE_REGEX = Regex("^\\d{6}$")
     /** 大陆车牌号：省份简称 + 发证机关字母 + 5~7 位字母数字（覆盖蓝牌/黄牌/新能源） */
     private val PLATE_NO_REGEX = Regex("^[\\u4e00-\\u9fa5][A-Za-z][A-Za-z0-9]{4,7}$")
     private const val MIN_PASSWORD_LENGTH = 6
 
     /** 是否为合法的 11 位手机号 */
     fun isValidMobile(mobile: String): Boolean = MOBILE_REGEX.matches(mobile)
+
+    /** 短信登录手机号校验 */
+    fun validateSmsMobile(mobile: String): String? =
+        if (isValidMobile(mobile)) null else "请输入正确的 11 位手机号"
+
+    /** 短信验证码校验 */
+    fun validateSmsCode(code: String): String? = when {
+        code.isBlank() -> "请输入验证码"
+        !SMS_CODE_REGEX.matches(code) -> "验证码必须是 6 位数字"
+        else -> null
+    }
 
     /** 是否为合法车牌号 */
     fun isValidPlateNo(plateNo: String): Boolean = PLATE_NO_REGEX.matches(plateNo.trim())
