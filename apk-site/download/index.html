@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>宝可运 App 下载</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #eef4ff 0%, #f7f9fc 100%);
+            color: #1f2937;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            margin: 24px;
+            padding: 32px 24px;
+            background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 12px 32px rgba(31, 41, 55, 0.08);
+            text-align: center;
+        }
+        h1 { margin: 0 0 6px; font-size: 20px; }
+        .sub { margin: 0 0 24px; color: #6b7280; font-size: 13px; }
+        .qr {
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 20px;
+            display: block;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 8px;
+            background: #fff;
+        }
+        .btn {
+            display: block;
+            padding: 14px 0;
+            background: #2563eb;
+            color: #fff;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .btn:active { background: #1d4ed8; }
+        .meta { margin-top: 18px; color: #9ca3af; font-size: 12px; line-height: 1.8; }
+        .tip { margin-top: 14px; color: #f59e0b; font-size: 12px; }
+        .wx-guide {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: none;
+        }
+        .wx-guide .mask {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+        }
+        .wx-guide .guide-card {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            max-width: 320px;
+            padding: 28px 24px;
+            background: #fff;
+            border-radius: 16px;
+            text-align: center;
+            font-size: 15px;
+            line-height: 1.8;
+            color: #374151;
+        }
+        .dot {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #1f2937;
+            color: #fff;
+            border-radius: 4px;
+            font-weight: 700;
+            margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>宝可运</h1>
+        <p class="sub">货主发货 · 承运方摘单 · 资金托管结算</p>
+        <img class="qr" src="monkey-wisdom-page-qr.png" alt="分享给朋友，扫码进入下载页" />
+        <p style="margin: -12px 0 16px; color: #9ca3af; font-size: 12px;">把本页分享给朋友，微信扫码即可进入</p>
+        <a class="btn" href="monkey-wisdom.apk">下载安装（12.7 MB）</a>
+        <p class="meta">
+            版本 v1.5（build 10）<br />
+            包名 com.monkey.wisdom · Android 8.0+
+        </p>
+        <p class="tip">若提示「未知来源」，请在系统设置中允许来自此来源的应用。</p>
+    </div>
+
+    <div id="wx-guide" class="wx-guide">
+        <div class="mask"></div>
+        <div class="guide-card">
+            <p>
+                检测到微信内打开<br />
+                请点击右上角 <span class="dot">···</span><br />
+                选择「在浏览器中打开」下载安装
+            </p>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            if (/MicroMessenger/i.test(navigator.userAgent)) {
+                document.getElementById('wx-guide').style.display = 'block';
+            }
+        })();
+    </script>
+</body>
+</html>

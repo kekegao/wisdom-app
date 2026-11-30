@@ -1,6 +1,7 @@
 package com.monkey.wisdom.ui.login
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
@@ -183,6 +185,15 @@ fun LoginScreen(
                             )
                         }
 
+                        if (uiState.mode == AuthMode.LOGIN) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            LoginAgreementRow(
+                                checked = uiState.loginAgreed,
+                                enabled = !uiState.loading,
+                                onCheckedChange = viewModel::onLoginAgreedChange,
+                            )
+                        }
+
                         Spacer(modifier = Modifier.height(8.dp))
                         FormErrorText(message = uiState.errorMessage)
                         Spacer(modifier = Modifier.height(8.dp))
@@ -190,6 +201,7 @@ fun LoginScreen(
                         PrimaryButton(
                             text = uiState.submitText,
                             loading = uiState.loading,
+                            enabled = uiState.mode == AuthMode.REGISTER || uiState.loginAgreed,
                             onClick = {
                                 when (uiState.mode) {
                                     AuthMode.LOGIN -> when (uiState.loginMethod) {
@@ -209,8 +221,11 @@ fun LoginScreen(
                             onSwitch = viewModel::switchMode,
                         )
 
-                        Spacer(modifier = Modifier.height(16.dp))
-                        AgreementLinksRow(isLoginMode = uiState.mode == AuthMode.LOGIN)
+                        // 登录页协议入口已改为上方勾选行，底部仅注册模式保留入口
+                        if (uiState.mode == AuthMode.REGISTER) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            AgreementLinksRow(isLoginMode = false)
+                        }
                     }
                 }
             }
@@ -420,6 +435,59 @@ private fun RegisterFormSection(
     )
 }
 
+/** 登录页协议勾选行：圆形勾选框 + 橙色协议链接，未勾选时登录按钮禁用 */
+@Composable
+private fun LoginAgreementRow(
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Start,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .border(
+                    width = 1.5.dp,
+                    color = if (checked) AgreementLinkColor else Color(0xFFD1D5DB),
+                    shape = CircleShape,
+                )
+                .background(if (checked) AgreementLinkColor else Color.Transparent)
+                .clickable(enabled = enabled) { onCheckedChange(!checked) },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) {
+                Text(
+                    text = "✓",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.size(8.dp))
+        Text(text = "我已阅读并同意", color = TextSecondary, fontSize = 12.sp)
+        Text(
+            text = "《用户协议》",
+            color = AgreementLinkColor,
+            fontSize = 12.sp,
+            modifier = Modifier.clickable { openAgreementUrl(context, USER_AGREEMENT_URL) },
+        )
+        Text(text = "、", color = TextSecondary, fontSize = 12.sp)
+        Text(
+            text = "《隐私政策》",
+            color = AgreementLinkColor,
+            fontSize = 12.sp,
+            modifier = Modifier.clickable { openAgreementUrl(context, PRIVACY_POLICY_URL) },
+        )
+    }
+}
+
 /** 协议勾选行：我已阅读并同意《用户协议》和《隐私政策》（点击协议名用浏览器打开官网页面） */
 @Composable
 private fun AgreementRow(
@@ -515,6 +583,9 @@ private fun SwitchModeTip(
         )
     }
 }
+
+/** 登录页协议链接颜色：与参考图保持一致 */
+private val AgreementLinkColor = Color(0xFFFF6A00)
 
 /** 手机号固定 11 位 */
 private const val MAX_MOBILE_LENGTH = 11

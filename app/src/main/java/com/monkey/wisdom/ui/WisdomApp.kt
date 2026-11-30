@@ -68,6 +68,7 @@ fun WisdomApp(
         }
     }
 
+    // 未登录展示登录页；协议勾选默认未选中，由用户主动勾选
     if (user == null) {
         LoginScreen(
             onLoginSuccess = { loggedInUser -> currentUser = loggedInUser },

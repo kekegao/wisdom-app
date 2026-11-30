@@ -91,3 +91,9 @@ data class RechargeRequest(
     /** 充值金额（元） */
     val amount: Double,
 )
+
+/** 提现请求体：收款 openid 由服务端从已绑定的微信充值账户读取 */
+data class WithdrawRequest(
+    /** 提现金额（元） */
+    val amount: Double,
+)

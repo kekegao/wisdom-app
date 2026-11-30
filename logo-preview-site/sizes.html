@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>宝运 Logo · 尺寸预览</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 32px;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            color: #1f2937;
+        }
+        h1 { font-size: 20px; margin: 0 0 6px; }
+        .sub { color: #6b7280; font-size: 13px; margin: 0 0 28px; }
+        .grid { display: flex; gap: 28px; flex-wrap: wrap; }
+        .card {
+            background: #fff;
+            border-radius: 14px;
+            padding: 22px;
+            text-align: center;
+            box-shadow: 0 4px 14px rgba(31, 41, 55, .06);
+            min-width: 200px;
+        }
+        .stage {
+            background-image:
+                linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+                linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+                linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+            background-size: 12px 12px;
+            background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+            background-color: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+        }
+        .stage.s28 { width: 84px; height: 84px; }
+        .stage.big { width: 180px; height: 180px; }
+        .stage.s108 { width: 180px; height: 180px; }
+        .card p { margin: 8px 0 0; font-size: 13px; color: #374151; }
+        .card .muted { color: #9ca3af; font-size: 12px; }
+        .row { display: flex; gap: 16px; justify-content: center; align-items: flex-end; }
+    </style>
+</head>
+<body>
+    <h1>宝运 Logo · 尺寸预览</h1>
+    <p class="sub">蓝底白字版本，PNG 格式，源文件来自 App 图标（192×192）</p>
+
+    <div class="grid">
+        <div class="card">
+            <div class="stage s28">
+                <img src="../apk-site/assets/logo-28x28.png" width="28" height="28" style="image-rendering: pixelated;" />
+            </div>
+            <p>28 × 28 <span class="muted">（实际大小）</span></p>
+            <div class="stage big" style="margin-top: 14px;">
+                <img src="../apk-site/assets/logo-28x28.png" width="140" height="140" style="image-rendering: pixelated;" />
+            </div>
+            <p class="muted">28 × 28 放大 5 倍查看细节</p>
+        </div>
+
+        <div class="card">
+            <div class="stage s108">
+                <img src="../apk-site/assets/logo-108x108.png" width="108" height="108" />
+            </div>
+            <p>108 × 108 <span class="muted">（实际大小）</span></p>
+        </div>
+    </div>
+
+    <p class="sub" style="margin-top: 32px;">
+        文件位置：<code>wisdom-app\apk-site\assets\logo-28x28.png</code> · <code>wisdom-app\apk-site\assets\logo-108x108.png</code>
+    </p>
+</body>
+</html>

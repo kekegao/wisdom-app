@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>宝运 App Logo 预览</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 32px 24px 48px;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            color: #1f2937;
+        }
+        h1 { margin: 0 0 4px; font-size: 20px; }
+        .sub { margin: 0 0 28px; color: #6b7280; font-size: 13px; }
+        .row {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            margin-bottom: 28px;
+        }
+        .card {
+            background: #fff;
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 4px 14px rgba(31, 41, 55, 0.06);
+        }
+        .icon {
+            background: #29B6F6;
+            border-radius: 22%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .icon img { width: 100%; height: 100%; object-fit: contain; }
+        .label { margin-top: 10px; font-size: 12px; color: #6b7280; }
+        .phone {
+            width: 240px;
+            height: 460px;
+            border-radius: 28px;
+            background: linear-gradient(160deg, #eaf6ff 0%, #f8fbff 100%);
+            border: 8px solid #1f2937;
+            padding: 24px 16px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-auto-rows: min-content;
+            gap: 16px 12px;
+            align-content: start;
+        }
+        .phone .app { text-align: center; }
+        .phone .app .icon { width: 44px; height: 44px; border-radius: 22%; margin: 0 auto; }
+        .phone .app .label { margin-top: 6px; font-size: 10px; color: #9ca3af; }
+        .board {
+            width: 192px;
+            height: 192px;
+            background-image:
+                linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+                linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+            background-color: #fff;
+        }
+        .board img { width: 100%; height: 100%; object-fit: contain; }
+        h2 { font-size: 15px; margin: 0 0 14px; }
+        .path {
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            color: #374151;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <h1>宝运 App Logo</h1>
+    <p class="sub">背景色 #29B6F6 · 前景 ic_launcher_foreground.png</p>
+
+    <h2>桌面图标效果</h2>
+    <div class="row">
+        <div class="card">
+            <div class="icon" style="width: 192px; height: 192px;">
+                <img src="ic_launcher_foreground.png" alt="logo" />
+            </div>
+            <div class="label">192 × 192（应用商店）</div>
+        </div>
+        <div class="card">
+            <div class="icon" style="width: 96px; height: 96px;">
+                <img src="ic_launcher_foreground.png" alt="logo" />
+            </div>
+            <div class="label">96 × 96（通知栏）</div>
+        </div>
+        <div class="card">
+            <div class="icon" style="width: 48px; height: 48px;">
+                <img src="ic_launcher_foreground.png" alt="logo" />
+            </div>
+            <div class="label">48 × 48（小尺寸）</div>
+        </div>
+        <div class="card">
+            <div class="phone">
+                <div class="app">
+                    <div class="icon"><img src="ic_launcher_foreground.png" alt="logo" /></div>
+                    <div class="label">宝运</div>
+                </div>
+            </div>
+            <div class="label">手机桌面模拟</div>
+        </div>
+    </div>
+
+    <h2>前景原图（透明底）</h2>
+    <div class="card" style="display: inline-block;">
+        <div class="board"><img src="ic_launcher_foreground.png" alt="logo 原图" /></div>
+        <div class="label">ic_launcher_foreground.png · 4.95 KB</div>
+    </div>
+
+    <h2 style="margin-top: 28px;">源文件路径</h2>
+    <div class="path">
+        wisdom-app\app\src\main\res\drawable\ic_launcher_foreground.png<br />
+        wisdom-app\app\src\main\res\drawable\ic_launcher_background.xml
+    </div>
+</body>
+</html>

@@ -54,6 +54,9 @@ class LoginViewModel(
 
     fun onSmsCodeChange(value: String) = updateForm { it.copy(smsCode = value) }
 
+    /** 登录页协议勾选状态变更 */
+    fun onLoginAgreedChange(value: Boolean) = updateForm { it.copy(loginAgreed = value) }
+
     fun onUserTypeSelect(userType: Int) = _uiState.update {
         it.copy(
             registerUserType = userType,
@@ -107,6 +110,11 @@ class LoginViewModel(
         val state = _uiState.value
         if (state.loading) return
 
+        if (!state.loginAgreed) {
+            _uiState.update { it.copy(errorMessage = "请阅读并勾选同意《用户协议》和《隐私政策》") }
+            return
+        }
+
         Validators.validateLogin(state.loginMobile.trim(), state.loginPassword)?.let { message ->
             _uiState.update { it.copy(errorMessage = message) }
             return
@@ -128,6 +136,11 @@ class LoginViewModel(
     fun sendSmsCode() {
         val state = _uiState.value
         if (state.loading || state.sendingSmsCode || state.smsCooldownSeconds > 0) return
+
+        if (!state.loginAgreed) {
+            _uiState.update { it.copy(errorMessage = "请阅读并勾选同意《用户协议》和《隐私政策》") }
+            return
+        }
 
         val phone = state.smsMobile.trim()
         Validators.validateSmsMobile(phone)?.let { message ->
@@ -162,6 +175,11 @@ class LoginViewModel(
     fun submitSmsLogin() {
         val state = _uiState.value
         if (state.loading) return
+
+        if (!state.loginAgreed) {
+            _uiState.update { it.copy(errorMessage = "请阅读并勾选同意《用户协议》和《隐私政策》") }
+            return
+        }
 
         val phone = state.smsMobile.trim()
         val code = state.smsCode.trim()

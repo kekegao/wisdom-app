@@ -1,5 +1,7 @@
 package com.monkey.wisdom.ui.account
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,21 +19,32 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.monkey.wisdom.core.util.Formatters
+import com.monkey.wisdom.data.model.RechargeOrder
 import com.monkey.wisdom.di.ServiceLocator
 import com.monkey.wisdom.ui.components.AppScaffold
 import com.monkey.wisdom.ui.components.ErrorDialog
@@ -43,12 +56,13 @@ import com.monkey.wisdom.ui.theme.BrandDanger
 import com.monkey.wisdom.ui.theme.TextMuted
 import com.monkey.wisdom.ui.theme.TextPrimary
 import com.monkey.wisdom.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
 
 /**
  * 充值页（宝可运账户）。
  *
- * 对应 Web 端 `/recharge`：金额输入 + 快捷档位 + 支付方式选择，
- * 提交调用账户充值接口，成功后以服务端账户快照回写本地。
+ * 提交后展示微信支付二维码，自动轮询订单状态；
+ * 只有回调入账成功（status=4）后才刷新余额并展示成功弹层。
  */
 @Composable
 fun RechargeScreen(
@@ -60,8 +74,24 @@ fun RechargeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    // 充值接口返回失败：弹窗提示
-    ErrorDialog(message = state.submitError, title = "充值失败", onDismiss = viewModel::consumeSubmitError)
+    // 二维码弹层存在且订单未终态时，每 2 秒查询一次；弹层关闭/终态后 LaunchedEffect 自动取消。
+    LaunchedEffect(state.paymentOrder?.rechargeNo) {
+        while (viewModel.isPaymentPollingActive()) {
+            delay(2_000)
+            if (viewModel.isPaymentPollingActive()) {
+                viewModel.refreshPaymentStatus()
+            }
+        }
+    }
+
+    ErrorDialog(
+        message = state.submitError ?: state.statusError,
+        title = "充值失败",
+        onDismiss = {
+            viewModel.consumeSubmitError()
+            viewModel.consumeStatusError()
+        },
+    )
 
     AppScaffold(title = "充值", onBack = onBack) { padding ->
         Column(
@@ -102,7 +132,6 @@ fun RechargeScreen(
                         color = TextMuted,
                         fontSize = 12.sp,
                     )
-                    // 输入校验仍然行内提示；后端返回失败改为弹窗，避免被忽略
                     if (state.errorText.isNotEmpty()) {
                         Text(
                             text = state.errorText,
@@ -125,6 +154,7 @@ fun RechargeScreen(
                         PayChannelRow(
                             channel = channel,
                             selected = state.channel == channel.id,
+                            enabled = channel.enabled,
                             onClick = { viewModel.selectChannel(channel.id) },
                         )
                     }
@@ -132,7 +162,7 @@ fun RechargeScreen(
 
                 // ==== 说明 ====
                 Text(
-                    text = "所选支付渠道当前仅作展示。点击「立即充值」将发起宝可运账户充值，成功后金额实时到账可用余额，并同步账户页展示。",
+                    text = "当前仅开放微信扫码充值。提交后请用微信扫描二维码完成支付，支付成功并收到微信回调后余额会自动到账。",
                     modifier = Modifier.padding(horizontal = 4.dp),
                     color = TextMuted,
                     fontSize = 12.sp,
@@ -154,10 +184,19 @@ fun RechargeScreen(
                         .fillMaxWidth()
                         .height(48.dp),
                 ) {
-                    Text(text = if (state.submitting) "充值中…" else "立即充值", fontSize = 16.sp)
+                    Text(text = if (state.submitting) "下单中…" else "立即充值", fontSize = 16.sp)
                 }
             }
         }
+    }
+
+    state.paymentOrder?.let { order ->
+        WechatPayQrDialog(
+            order = order,
+            checking = state.refreshingStatus,
+            onCheck = viewModel::checkPayment,
+            onDismiss = viewModel::dismissPayment,
+        )
     }
 
     state.successAmount?.let { amount ->
@@ -175,12 +214,13 @@ fun RechargeScreen(
 private fun PayChannelRow(
     channel: PayChannel,
     selected: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -199,10 +239,16 @@ private fun PayChannelRow(
                 fontWeight = FontWeight.Bold,
             )
         }
-        Text(text = channel.name, color = TextPrimary, fontSize = 14.sp)
+        Text(
+            text = channel.name,
+            color = if (enabled) TextPrimary else TextMuted,
+            fontSize = 14.sp,
+        )
         Text(text = channel.desc, color = TextMuted, fontSize = 12.sp)
         Spacer(modifier = Modifier.weight(1f))
-        RadioDot(selected = selected)
+        if (enabled) {
+            RadioDot(selected = selected)
+        }
     }
 }
 
@@ -230,6 +276,99 @@ private fun RadioDot(selected: Boolean) {
         }
     }
 }
+
+/** 微信扫码支付弹层 */
+@Composable
+private fun WechatPayQrDialog(
+    order: RechargeOrder,
+    checking: Boolean,
+    onCheck: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val qrImage = remember(order.codeUrl) { order.codeUrl?.let(::generateQrImage) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "微信扫码支付", color = TextPrimary) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "请使用微信扫描二维码完成支付",
+                    color = TextPrimary,
+                    fontSize = 14.sp,
+                )
+                val amountText = order.amount?.let { Formatters.money(it) } ?: "--"
+                Text(
+                    text = "充值金额：¥$amountText",
+                    color = BrandDanger,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (qrImage != null) {
+                    Image(
+                        bitmap = qrImage,
+                        contentDescription = "微信支付二维码",
+                        modifier = Modifier
+                            .size(220.dp)
+                            .background(Color.White)
+                            .padding(8.dp),
+                    )
+                } else {
+                    Text(
+                        text = order.codeUrl.orEmpty(),
+                        color = TextSecondary,
+                        fontSize = 12.sp,
+                    )
+                }
+                Text(
+                    text = "充值单号：${order.rechargeNo}",
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                )
+                Text(
+                    text = "当前状态：${order.statusDesc ?: "待支付"}",
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCheck, enabled = !checking) {
+                Text(text = if (checking) "查询中…" else "我已完成支付")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "稍后支付")
+            }
+        },
+    )
+}
+
+/** 用 ZXing 把微信 code_url 生成二维码位图 */
+private fun generateQrImage(content: String): ImageBitmap? = runCatching {
+    val size = 512
+    val hints = mapOf<EncodeHintType, Any>(
+        EncodeHintType.CHARACTER_SET to "UTF-8",
+        EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+        EncodeHintType.MARGIN to 1,
+    )
+    val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size, hints)
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    for (x in 0 until size) {
+        for (y in 0 until size) {
+            bitmap.setPixel(
+                x,
+                y,
+                if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE,
+            )
+        }
+    }
+    bitmap.asImageBitmap()
+}.getOrNull()
 
 private fun channelBadgeText(channelId: String): String = when (channelId) {
     "wechat" -> "微"

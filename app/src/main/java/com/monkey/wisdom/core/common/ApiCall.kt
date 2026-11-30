@@ -38,7 +38,7 @@ suspend fun safeMessageCall(
     result.message.orEmpty()
 }
 
-/** 有返回数据的操作（如充值返回最新账户快照） */
+/** 有返回数据的操作（如账户查询、充值下单） */
 suspend fun <T> safeDataCall(
     fallbackMessage: String,
     block: suspend () -> ApiResult<T>,

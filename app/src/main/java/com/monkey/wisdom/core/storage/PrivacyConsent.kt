@@ -20,7 +20,7 @@ object PrivacyConsent {
     private const val KEY_AGREED_VERSION = "agreed_version"
 
     /** 当前隐私政策版本；与 HTML 的更新日期保持一致 */
-    const val CURRENT_POLICY_VERSION = "2026-11-27"
+    const val CURRENT_POLICY_VERSION = "2026-11-30"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)

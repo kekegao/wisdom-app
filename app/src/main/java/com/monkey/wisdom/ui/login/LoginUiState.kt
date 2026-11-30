@@ -41,6 +41,8 @@ data class LoginUiState(
     val smsCode: String = "",
     val sendingSmsCode: Boolean = false,
     val smsCooldownSeconds: Int = 0,
+    /** 是否已勾选同意《用户协议》与《隐私政策》（登录 / 验证码登录均需勾选） */
+    val loginAgreed: Boolean = false,
 
     // ==== 注册表单 ====
     /** 用户类型：1 货主，2 司机 */

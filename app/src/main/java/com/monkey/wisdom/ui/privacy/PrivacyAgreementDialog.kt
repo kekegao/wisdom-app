@@ -21,10 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.monkey.wisdom.ui.theme.BrandDanger
 import com.monkey.wisdom.ui.theme.BrandPrimary
 import com.monkey.wisdom.ui.theme.BgCard
 import com.monkey.wisdom.ui.theme.TextPrimary
@@ -61,12 +56,11 @@ fun openAgreementUrl(context: Context, url: String) {
 }
 
 /**
- * 首次启动隐私政策弹窗（合规硬要求：用户同意前不展示业务内容、不采集数据）。
+ * 首次启动隐私政策弹窗（合规硬要求：用户明确同意前不展示业务内容、不采集数据）。
  *
  * 交互规则：
- * - 点击「同意并进入」→ 记录同意状态并进入应用；
- * - 首次点击「退出」→ 弹窗内提示必须同意后才能使用；
- * - 再次点击「仍要退出」→ 退出应用；
+ * - 点击「同意」→ 记录同意状态并进入应用；
+ * - 点击「拒绝」→ 直接退出应用；
  * - 自定义居中卡片样式，不可点空白处/返回键关闭，必须做出选择。
  */
 @Composable
@@ -75,7 +69,6 @@ fun PrivacyAgreementDialog(
     onDisagree: () -> Unit,
 ) {
     val context = LocalContext.current
-    var refuseTipShown by remember { mutableStateOf(false) }
 
     Dialog(
         onDismissRequest = { },
@@ -108,7 +101,8 @@ fun PrivacyAgreementDialog(
             Text(
                 text = "欢迎您使用宝可运 APP！我们非常重视您的个人信息和隐私保护，我们将通过《隐私政策》帮助您了解我们收集、使用、存储、共享和保护个人信息的情况，以及您所享有的相关权利。\n" +
                     "1、为了更好地向您提供注册认证、发布货源、摘单接单、运单管理、资金结算等相关服务功能，我们会收集、使用必要的信息；\n" +
-                    "2、基于您的授权，我们可能会获取您的位置等信息，您有权拒绝或取消授权；",
+                    "2、基于您的授权，我们可能会获取您的位置等信息，您有权拒绝或取消授权；\n" +
+                    "3、为识别登录设备、保障账号安全，我们会读取设备的 Android_ID（异常时回退为随机标识），用于验证码登录及风控；",
                 color = TextPrimary,
                 fontSize = 15.sp,
                 lineHeight = 24.sp,
@@ -150,7 +144,7 @@ fun PrivacyAgreementDialog(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "同意并进入",
+                    text = "同意",
                     color = Color.White,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Medium,
@@ -160,32 +154,15 @@ fun PrivacyAgreementDialog(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = if (refuseTipShown) "仍要退出" else "退出",
+                text = "拒绝",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
-                        if (!refuseTipShown) {
-                            refuseTipShown = true
-                        } else {
-                            onDisagree()
-                        }
-                    }
+                    .clickable(onClick = onDisagree)
                     .padding(vertical = 10.dp),
                 color = TextSecondary,
                 fontSize = 16.sp,
                 textAlign = TextAlign.Center,
             )
-
-            if (refuseTipShown) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "您需要同意服务协议与隐私政策后才能使用宝可运；如仍不同意，请点击“仍要退出”。",
-                    color = BrandDanger,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    textAlign = TextAlign.Center,
-                )
-            }
         }
     }
 }

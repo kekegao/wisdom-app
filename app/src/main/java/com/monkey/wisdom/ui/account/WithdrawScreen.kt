@@ -40,12 +40,13 @@ import com.monkey.wisdom.ui.theme.BrandSuccess
 import com.monkey.wisdom.ui.theme.TextMuted
 import com.monkey.wisdom.ui.theme.TextPrimary
 import com.monkey.wisdom.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
 
 /**
  * 提现页（智运宝账户）。
  *
- * 对应 Web 端 `/withdraw`：可提现余额取账户可用余额，到账账户取首张已绑定银行卡；
- * 后端暂未提供提现接口，提交为本地模拟（可用余额转冻结 + 提现冻结记录）。
+ * 已接入真实微信商家转账到零钱：可提现余额取账户可用余额，
+ * 收款微信由服务端从已验签充值回调的绑定关系读取，客户端不传 openid。
  */
 @Composable
 fun WithdrawScreen(
@@ -55,18 +56,25 @@ fun WithdrawScreen(
     viewModel: WithdrawViewModel = viewModel {
         WithdrawViewModel(
             accountRepository = ServiceLocator.accountRepository,
-            bankCardRepository = ServiceLocator.bankCardRepository,
             localAccountStore = ServiceLocator.localAccountStore,
         )
     },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    // 进入页面 / 从银行卡管理返回时刷新余额与到账账户
     LaunchedEffect(Unit) { viewModel.refresh() }
 
-    // 余额同步失败等后端错误：弹窗提示
+    // 提现单处理中时轮询状态；成功后服务端会刷新账本与余额
+    LaunchedEffect(state.withdrawOrder?.withdrawNo) {
+        while (viewModel.isWithdrawPollingActive()) {
+            delay(4_000)
+            if (viewModel.isWithdrawPollingActive()) viewModel.refreshWithdrawStatus()
+        }
+    }
+
     ErrorDialog(message = state.balanceError, title = "余额同步失败", onDismiss = viewModel::consumeBalanceError)
+    ErrorDialog(message = state.submitError, title = "提现提交失败", onDismiss = viewModel::consumeSubmitError)
+    ErrorDialog(message = state.statusError, title = "提现状态", onDismiss = viewModel::consumeStatusError)
 
     AppScaffold(title = "提现", onBack = onBack) { padding ->
         Column(
@@ -176,7 +184,7 @@ fun WithdrawScreen(
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "管理",
+                            text = "银行卡管理",
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .clickable(onClick = onManageBank)
@@ -187,63 +195,44 @@ fun WithdrawScreen(
                         )
                     }
 
-                    val card = state.bankCard
-                    if (card != null) {
-                        Row(
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(BrandSuccess.copy(alpha = 0.12f))
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
                         ) {
-                            BankBadge(bank = card.bank, size = 42.dp)
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${card.bank}（${card.cardType}）",
-                                    color = TextPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    text = "尾号 ${Formatters.cardTail(card.cardNo)}",
-                                    color = TextMuted,
-                                    fontSize = 12.sp,
-                                )
-                            }
+                            Text(text = "微", color = BrandSuccess, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "已绑定",
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(BrandSuccess.copy(alpha = 0.12f))
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                                color = BrandSuccess,
-                                fontSize = 11.sp,
+                                text = "微信零钱",
+                                color = TextPrimary,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 14.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(BgPage)
-                                .padding(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
                             Text(
-                                text = "暂未绑定到账银行卡，请先完成绑卡",
-                                color = TextSecondary,
-                                fontSize = 13.sp,
+                                text = "收款微信来自已绑定的微信充值账户",
+                                color = TextMuted,
+                                fontSize = 12.sp,
                             )
-                            Button(
-                                onClick = onManageBank,
-                                modifier = Modifier.height(36.dp),
-                            ) {
-                                Text(text = "去银行卡管理绑定", fontSize = 13.sp)
-                            }
                         }
+                        Text(
+                            text = "微信支付",
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(BrandSuccess.copy(alpha = 0.12f))
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                            color = BrandSuccess,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
 
                     Text(
@@ -256,9 +245,47 @@ fun WithdrawScreen(
                     )
                 }
 
+                // ==== 当前提现单 ====
+                state.withdrawOrder?.let { order ->
+                    SectionCard {
+                        Text(
+                            text = "提现单 ${order.withdrawNo}",
+                            color = TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = order.statusDesc ?: (if (state.refreshingStatus) "状态查询中…" else "处理中"),
+                            modifier = Modifier.padding(top = 6.dp),
+                            color = TextSecondary,
+                            fontSize = 13.sp,
+                        )
+                        order.thirdPartyNo?.takeIf { it.isNotBlank() }?.let { no ->
+                            Text(
+                                text = "微信转账单号：$no",
+                                modifier = Modifier.padding(top = 4.dp),
+                                color = TextMuted,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        Text(
+                            text = if (state.refreshingStatus) "正在刷新状态…" else "点击刷新状态",
+                            modifier = Modifier
+                                .padding(top = 10.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable(onClick = viewModel::checkWithdrawStatus)
+                                .background(BgPage)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            color = BrandSuccess,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+
                 // ==== 规则说明 ====
                 Text(
-                    text = "模拟提现场景：提交申请后，对应金额计入「冻结金额」，可在账户页冻结明细中查看；提现成功后自动回到账户页。",
+                    text = "真实提现已接入微信商家转账：提交后资金先冻结，到账后自动扣减；失败或撤销会自动解冻退回可用余额。若尚未绑定微信收款账户，请先使用微信完成一笔充值。",
                     modifier = Modifier.padding(horizontal = 4.dp),
                     color = TextMuted,
                     fontSize = 12.sp,
@@ -287,16 +314,10 @@ fun WithdrawScreen(
     }
 
     state.successAmount?.let { amount ->
-        val card = state.bankCard
-        val tip = if (card != null) {
-            "款项已冻结，${WITHDRAW_ARRIVE_TEXT}至${card.bank}（尾号 ${Formatters.cardTail(card.cardNo)}）"
-        } else {
-            "款项已冻结，$WITHDRAW_ARRIVE_TEXT"
-        }
         AccountSuccessDialog(
-            title = "提现申请已提交",
+            title = "提现成功",
             amount = amount,
-            tip = tip,
+            tip = "款项已通过微信商家转账发放至微信零钱，请留意微信到账通知",
             onDone = onDone,
         )
     }
